@@ -5,13 +5,19 @@ ifneq ($(OS),Windows_NT)
 	CC  += --target=x86_64-windows-msvc
 	CXX += --target=x86_64-windows-msvc
 
-	SDKDDKVER := $(shell for f in $$(echo $$INCLUDE | tr ';' ' '); do find "$$f" -iname sdkddkver.h; done)
-	ifeq ($(SDKDDKVER),)
-$(error Please run 'BIN=<path to msvc>/bin/x64 source <path to msvc-wine>/msvcenv-native.sh' first)
-	endif
-	MSVC_PATH := $(shell echo "$(LIB)" | awk -F';' '{print gensub(/(.*?\/)vc\/tools\/.*/, "\\1", 1)}')
-	INCLUDE := $(INCLUDE);$(MSVC_PATH)/vc/tools/msvc/14.37.32822/atlmfc/include
-	LIB     := $(LIB);$(MSVC_PATH)/vc/tools/msvc/14.37.32822/atlmfc/lib/x64
+	COMMON_FLAGS += -ivfsoverlay /build-foo_mpris/clang-vfs-overlay.yaml \
+					-isystem /build-foo_mpris/stdafx-include \
+					-isystem $(MSVC_PATH)/crt/include \
+					-isystem $(MSVC_PATH)/sdk/include/ucrt \
+					-isystem $(MSVC_PATH)/sdk/include/um \
+					-isystem $(MSVC_PATH)/sdk/include/shared
+	CC  += $(COMMON_FLAGS)
+	CXX += $(COMMON_FLAGS)
+	MSVC_LIBPATHS := /LIBPATH:$(MSVC_PATH)/sdk/lib/um/x86_64 \
+					 /LIBPATH:$(MSVC_PATH)/sdk/lib/crt/x86_64 \
+					 /LIBPATH:$(MSVC_PATH)/sdk/lib/ucrt/x86_64 \
+					 /LIBPATH:$(MSVC_PATH)/crt/lib/x86_64 \
+					 /LIBPATH:$(MSVC_PATH)/um/lib/x86_64
 endif
 
 $(shell mkdir -p build)
@@ -29,6 +35,7 @@ all: $(LIBFILES) build/foo_mpris.lib
 		/IMPLIB:build/foo_mpris.lib \
 		/DLL $(foo_mpris-OBJFILES) \
 		$(LIBFILES) \
+		$(MSVC_LIBPATHS) \
 		ws2_32.lib foobar2000/shared/shared-x64.lib kernel32.lib user32.lib \
 		gdi32.lib winspool.lib comdlg32.lib advapi32.lib shell32.lib ole32.lib \
 		oleaut32.lib uuid.lib odbc32.lib odbccp32.lib kernel32.lib user32.lib \
@@ -104,7 +111,7 @@ build/foobar2000_component_client.lib: $(foobar2000_component_client-OBJFILES)
 
 libPPUI-SOURCEFILES := $(wildcard libPPUI/*.cpp)
 libPPUI-OBJFILES    := $(patsubst libPPUI/%.cpp,build/libPPUI/%.obj,$(libPPUI-SOURCEFILES))
-libPPUI-INCLUDE     := -I. -Iwtl
+libPPUI-INCLUDE     := -I. -I.. -Iwtl
 libPPUI-CFLAGS      := -std=c++17 -O2 -DNDEBUG -D_UNICODE -DUNICODE -D_MD -D_DLL -Wno-deprecated -Wno-unused-value -Wno-inconsistent-missing-override
 
 $(shell mkdir -p build/libPPUI)

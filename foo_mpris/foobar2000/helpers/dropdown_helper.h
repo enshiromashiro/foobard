@@ -1,5 +1,6 @@
 #pragma once
 
+#include "../SDK/foobar2000.h"
 #include "../SDK/cfg_var.h"
 
 class _cfg_dropdown_history_base

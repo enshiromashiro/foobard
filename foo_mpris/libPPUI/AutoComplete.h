@@ -1,5 +1,6 @@
 #pragma once
 
+#include <pfc/pfc.h>
 #include <ShlDisp.h>
 
 HRESULT InitializeEditAC(HWND edit, pfc::const_iterator<pfc::string8> valueEnum, DWORD opts = ACO_AUTOAPPEND | ACO_AUTOSUGGEST);

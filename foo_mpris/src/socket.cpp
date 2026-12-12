@@ -8,7 +8,7 @@
 #include "ubjson/ubjson.h"
 
 #include <WinSock2.h>
-#include <afunix.h>
+#include <ws2tcpip.h>
 #include <cstring>
 #include <helpers/foobar2000+atl.h>
 #include <inttypes.h>

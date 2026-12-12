@@ -4,6 +4,8 @@
 #include <vector>
 #include "filesystem.h" // stream_reader, stream_writer
 
+#include <pfc/pfc.h>
+
 namespace cfg_var_legacy {
 #define CFG_VAR_ASSERT_SAFEINIT PFC_ASSERT(!core_api::are_services_available());/*imperfect check for nonstatic instantiation*/
 

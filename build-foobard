@@ -1,0 +1,54 @@
+#!/usr/bin/env bash
+set -eu -o pipefail
+
+here=$(dirname "$(realpath ""${BASH_SOURCE[0]:-$0}"")")
+
+DOCKER_BASE_IMAGE=ubuntu:26.04
+MAKE_MAX_JOBS=8
+
+usage_exit() {
+  echo 'usage: build-foobard SRCDIR'
+  echo
+  echo 'build foobard and foo_mpris from source placed at SRCDIR'
+  echo
+  exit 1
+}
+
+
+source_dir=$here
+
+print_params() {
+  echo "    source_dir = $source_dir"
+  echo
+}
+
+docker_progress=auto
+if [ ! -z "${DOCKER_PROGRESS:-}" ]; then
+  docker_progress=$DOCKER_PROGRESS
+fi
+
+echo 'building foobard...'
+print_params
+
+image_tag=foo_mpris-builder
+
+declare -a docker_args=(
+  --progress="$docker_progress"
+  -f "${here}/Dockerfile.builder"
+  -t "$image_tag"
+  --build-arg base_image="$DOCKER_BASE_IMAGE"
+  --build-arg max_jobs="$MAKE_MAX_JOBS"
+  --build-context source_dir="$source_dir"
+  "$here"
+)
+echo docker build "${docker_args[@]}"
+docker build "${docker_args[@]}"
+
+CONTAINER_ID=$(docker create "$image_tag:latest")
+docker cp "$CONTAINER_ID:/build-foo_mpris/foobard" "$here"
+docker cp "$CONTAINER_ID:/build-foo_mpris/foo_mpris.dll" "$here"
+docker rm "$CONTAINER_ID"
+
+echo
+echo "foobard is installed at ${here}/"
+echo
