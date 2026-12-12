@@ -17,36 +17,17 @@
 extern bool IsWine;
 
 SOCKET MPRIS::sock = 0;
-sockaddr_un MPRIS::sockAddress = { AF_UNIX };
+sockaddr_in MPRIS::sockAddress = {};
 bool MPRIS::shouldExit = false;
 
 void MPRIS::initStatic()
 {
     if (!sock)
     {
-        sock = socket(AF_UNIX, SOCK_STREAM, 0);
-
-        // Determine if we're running under Wine
-        static const char *(CDECL * pwine_get_version)(void) = NULL;
-        HMODULE hntdll = GetModuleHandleA("ntdll.dll");
-        if (hntdll)
-            pwine_get_version = (const char *(*)())GetProcAddress(hntdll, "wine_get_version");
-
-        if (pwine_get_version != NULL)
-            strcpy(sockAddress.sun_path, "Z:\\tmp\\foo_mpris.sock");
-        else
-        {
-            if (strlen(getenv("TEMP")) > sizeof(sockAddress.sun_path) - strlen("\\foo_mpris.sock"))
-            {
-                LOG("TEMP directory too long, defaulting socket path to \"C:\\tmp\\foo_mpris.sock\"");
-                strcpy(sockAddress.sun_path, "C:\\tmp\\foo_mpris.sock");
-            }
-            else
-            {
-                strcpy(sockAddress.sun_path, getenv("TEMP"));
-                strcat(sockAddress.sun_path, "\\foo_mpris.sock");
-            }
-        }
+        sock = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
+        sockAddress.sin_family = AF_INET;
+        sockAddress.sin_port = htons(11111);
+        inet_pton(AF_INET, "127.0.0.1", &sockAddress.sin_addr);
     }
 }
 
@@ -66,10 +47,17 @@ void MPRIS::on_volume_change(float p_new_val) {}
 DWORD __stdcall MPRIS::connectToServer(LPVOID ptr)
 {
     int err;
-    sock = socket(AF_UNIX, SOCK_STREAM, 0);
+    sock = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
+    if (sock == INVALID_SOCKET) {
+      char msg[128];
+      wsprintfA(msg, "socket() failed: %d", WSAGetLastError());
+      LOG("%s", msg);
+      return 1;
+    }
+
     while (!shouldExit)
     {
-        if ((err = connect(sock, (sockaddr *)&sockAddress, sizeof(sockAddress))))
+        if ((SOCKET_ERROR == (err = connect(sock, (sockaddr *)&sockAddress, sizeof(sockAddress)))))
         {
             Sleep(1000);
             continue;
@@ -157,7 +145,7 @@ DWORD __stdcall MPRIS::watchSocket(LPVOID ptr)
                 continue;
             }
 
-            LOG("Parsing %d bytes...", (int)received_length);
+            //LOG("Parsing %d bytes...", (int)received_length);
             ubjson_ctx ctx;
             ubjson_ctx_init(&ctx, input, received_length);
             free(input);

@@ -18,7 +18,7 @@
 class MPRIS: public play_callback {
     public:
     static SOCKET sock;
-    static sockaddr_un sockAddress;
+    static sockaddr_in sockAddress;
     static bool shouldExit;
 
     MPRIS();

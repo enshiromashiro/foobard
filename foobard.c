@@ -14,6 +14,7 @@
 #include <stdlib.h>
 #include <sys/socket.h>
 #include <sys/un.h>
+#include <arpa/inet.h>
 #include <systemd/sd-bus.h>
 #include <unistd.h>
 
@@ -503,24 +504,31 @@ void *sd_bus_loop(void *vp_bus)
 	}
 }
 
+char *fb2k_addr = "127.0.0.1";
+int fb2k_port = 11111;
+
 int main(void)
 {
 	int sock;
-	struct sockaddr_un addr = { AF_UNIX, "/tmp/foo_mpris.sock" }, client;
+	struct sockaddr_in addr;
+	struct sockaddr_un client;
 	struct sd_bus *bus;
 	int ret;
 
 	sigaction(SIGPIPE, &(struct sigaction) { { SIG_IGN } }, NULL);
+	addr.sin_family = AF_INET;
+	addr.sin_port = htons(fb2k_port);
+	inet_aton(fb2k_addr, &addr.sin_addr);
 
 restart:
 	bus = NULL;
 
-	unlink(addr.sun_path);
+	//unlink(addr.sun_path);
 
-	sock = socket(AF_UNIX, SOCK_STREAM, 0);
+	sock = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
 	if (bind(sock, (struct sockaddr *)&addr, sizeof(addr)))
 	{
-		fprintf(stderr, "Failed to bind to '%s'\n", addr.sun_path);
+		fprintf(stderr, "Failed to bind to '%s'\n", fb2k_addr);
 		return 1;
 	}
 
